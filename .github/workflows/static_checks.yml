@@ -31,18 +31,36 @@ jobs:
           elif [ "${{ github.event_name }}" == "push" -a "${{ github.event.forced }}" == "false" -a "${{ github.event.created }}" == "false" ]; then
             files=$(git diff-tree --no-commit-id --name-only -r ${{ github.event.before }}..${{ github.event.after }} 2> /dev/null || true)
           fi
-          files=$(echo "$files" | xargs -I {} sh -c 'echo "\"./{}\""' | tr '\n' ' ')
-          echo "CHANGED_FILES=$files" >> $GITHUB_ENV
+          changed_files_file="$RUNNER_TEMP/changed_files.txt"
+          : > "$changed_files_file"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files" | sed 's#^#./#' >> "$changed_files_file"
+          fi
+          echo "CHANGED_FILES_FILE=$changed_files_file" >> $GITHUB_ENV
+
+      - name: Cache pre-commit
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit|${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install pre-commit
+        run: |
+          python -m pip install pre-commit
+          pre-commit install
 
       - name: Style checks via pre-commit
         if: ${{ env.DISABLE_REDOT_GET_CHANGED_FILES != 'true' }}
-        uses: pre-commit/action@v3.0.1
-        with:
-          extra_args: --files ${{ env.CHANGED_FILES }}
+        shell: bash
+        run: |
+          mapfile -t files < "$CHANGED_FILES_FILE"
+          if [ "${#files[@]}" -gt 0 ]; then
+            pre-commit run --show-diff-on-failure --color=always --files "${files[@]}"
+          fi
 
       - name: Style checks via pre-commit
         if: ${{ env.DISABLE_REDOT_GET_CHANGED_FILES == 'true' }}
-        uses: pre-commit/action@v3.0.1
+        run: pre-commit run --show-diff-on-failure --color=always --all-files
 
       - name: Class reference schema checks
         run: |
