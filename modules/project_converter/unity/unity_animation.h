@@ -73,4 +73,3 @@ public:
 	/// The name a converted clip is registered under in an AnimationPlayer.
 	static String animation_name_for_clip(const String &p_clip_guid);
 };
-

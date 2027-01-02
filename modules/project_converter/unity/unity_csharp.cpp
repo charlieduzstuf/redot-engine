@@ -570,7 +570,7 @@ UnityCSharpConverter::Result UnityCSharpConverter::convert(const String &p_cshar
 	}
 
 	// Pick the primary script class: prefer one matching the file basename, then
-	// the class deriving a Unity behaviour, then the first class.
+	// the class deriving a Unity behavior, then the first class.
 	int primary_index = -1;
 	for (int i = 0; i < classes.size(); i++) {
 		if (!p_expected_class.is_empty() && classes[i].name == p_expected_class) {
